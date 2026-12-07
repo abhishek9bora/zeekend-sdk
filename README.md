@@ -280,6 +280,64 @@ zk.attach({ mount: messageEl, messages })   // call whenever messages change
 
 Repeat calls within a turn are ignored, so wire it into your render loop.
 
+## Mobile apps that use a web view
+
+If the same web app ships inside an iOS or Android app (WKWebView, Android
+WebView, Capacitor, Cordova, React Native WebView), install exactly as above.
+The SDK works there unchanged: requests, impressions (it uses
+`IntersectionObserver`, which both web views support) and the Sponsored label.
+
+**One change in the native app: clicks.** The ad opens its click link in a new
+window (`target="_blank"`). A WKWebView ignores that unless the app handles it,
+so the tap does nothing and the click is lost. An Android WebView loads the
+advertiser's page in place of the app's screen. Open any link starting with
+`https://exchange.zeekend.com/v1/click/` in the system browser or an in-app
+browser tab instead, as is: it records the click, then redirects to the
+advertiser.
+
+**iOS (Swift).** Set `webView.uiDelegate`, then add this to that delegate (or
+add the check to your existing method):
+
+```swift
+func webView(_ webView: WKWebView,
+             createWebViewWith configuration: WKWebViewConfiguration,
+             for navigationAction: WKNavigationAction,
+             windowFeatures: WKWindowFeatures) -> WKWebView? {
+  if let url = navigationAction.request.url,
+     url.host == "exchange.zeekend.com",
+     url.path.hasPrefix("/v1/click/") {
+    UIApplication.shared.open(url)   // or present an SFSafariViewController
+  }
+  return nil
+}
+```
+
+**Android (Kotlin).** Add this to your `WebViewClient` (or add the check to your
+existing override):
+
+```kotlin
+override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+  val url = request.url
+  if (url.host == "exchange.zeekend.com" && url.path?.startsWith("/v1/click/") == true) {
+    view.context.startActivity(Intent(Intent.ACTION_VIEW, url))   // or a Custom Tab
+    return true
+  }
+  return false
+}
+```
+
+This relies on Android's default of one window per web view. If the app turns
+on `setSupportMultipleWindows(true)`, handle the same links in
+`WebChromeClient.onCreateWindow` instead.
+
+**Other wrappers** (Capacitor, Cordova, React Native WebView, Flutter): use the
+wrapper's external-link setting with the same rule.
+
+**Check on a real phone:** when an ad appears, keep it on screen for a couple of
+seconds, then tap it. The advertiser should open in the browser while the app
+stays where it was, and the impression and click should both show in
+[your earnings](#your-earnings).
+
 ## Source and releases
 
 This repository is the SDK's source. Releases are published to npm from here by
