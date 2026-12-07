@@ -4,6 +4,13 @@ Every released version, newest first. Releases are also on GitHub with the
 same notes, and each npm publish carries a provenance attestation tying the
 tarball to the commit it was built from.
 
+## 0.8.5 (2026-12-07)
+
+**Docs: mobile apps that use a web view.** The README now covers running the
+SDK inside an iOS or Android web view. Nothing changes in the SDK itself; the
+native app opens ad clicks (`https://exchange.zeekend.com/v1/click/...`) in the
+browser, with Swift and Kotlin examples.
+
 ## 0.8.4 — 2026-11-12
 
 **Changed: a calmer default card.** The default unit now sits inside your app
