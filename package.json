@@ -1,6 +1,6 @@
 {
   "name": "@zeekend/sdk",
-  "version": "0.8.5",
+  "version": "0.8.6",
   "description": "Sponsored product placements for AI apps. Contextual, labeled, no user data.",
   "type": "module",
   "main": "./sdk/zeekend.js",
