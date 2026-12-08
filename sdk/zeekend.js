@@ -22,7 +22,7 @@
  *     remove the label that says it is sponsored.
  */
 
-var VERSION = '0.8.5';   // must equal package.json; scripts/check.js enforces it
+var VERSION = '0.8.6';   // must equal package.json; scripts/check.js enforces it
 
 var DEFAULTS = {
   endpoint: 'https://exchange.zeekend.com/v1',
@@ -456,10 +456,13 @@ Zeekend.init = function init(config) {
       accent: picked.accent, text: picked.text, muted: picked.muted,
       border: picked.border, surface: picked.surface, radius: '14px'
     }, opts.theme || {});
-    /* The card's call to action is in the text colour unless the app gives
-       its own accent: a stock orange beside somebody else's brand colour
-       reads as a warning, not an invitation. */
-    t.cta = (opts.theme && opts.theme.accent) || t.text;
+    /* The call to action is a filled button in the text colour (near-black on
+       a light page, near-white on a dark one) unless the app gives its own
+       accent, with white text on it unless the app says otherwise
+       (theme.ctaText). */
+    var themed = opts.theme && opts.theme.accent;
+    t.cta = themed || t.text;
+    t.onCta = (opts.theme && opts.theme.ctaText) || (themed ? '#ffffff' : picked.onCta);
 
     /* Inline is not a bordered unit, so it leaves before the box is built.
        Everything below assumes a card: a soft padded box with the advertiser
@@ -477,20 +480,13 @@ Zeekend.init = function init(config) {
 
     var wrap = el('div');
     wrap.setAttribute('data-zeekend-slot', slot.slotId);
-    /* No outline: a tinted surface sits inside the host's design instead of
-       looking pasted onto it. */
-    wrap.style.cssText = 'margin-top:12px;background:' + t.surface + ';border-radius:' +
-      t.radius + ';padding:12px;font:inherit;line-height:1.45;' +
+    /* A solid light or dark card with a hairline border, not a gray tint:
+       what publishers told us reads cleanest and gets the most clicks. */
+    wrap.style.cssText = 'margin-top:12px;background:' + t.surface + ';border:1px solid ' + t.border +
+      ';border-radius:' + t.radius + ';padding:14px;font:inherit;line-height:1.45;' +
       'color:' + t.text + ';';
 
-    /* The advertiser, then the disclosure, on one quiet line: "Flowers Fast ·
-       Sponsored". The disclosure is not optional and not restylable away; it
-       is just no longer shouted in capitals. */
-    var lbl = el('div');
-    lbl.style.cssText = 'font-size:12px;color:' + t.muted + ';margin-bottom:6px;';
-    if (slot.advertiser) { lbl.appendChild(document.createTextNode(slot.advertiser + ' \u00b7 ')); }
-    lbl.appendChild(document.createTextNode(slot.disclosure || 'Sponsored'));
-    wrap.appendChild(lbl);
+    wrap.appendChild(brandLine(slot, t));
 
     if (slot.format === 'catalog' && slot.items && slot.items.length) {
       // The copy is the point. A bare row of product tiles tells the reader
@@ -575,6 +571,48 @@ Zeekend.init = function init(config) {
     return p;
   }
 
+  /* The brand at the top left: its icon, its name, and the disclosure under
+     the name. The disclosure is not optional and not restylable away. The
+     icon is the exchange's copy of the brand's site icon (slot.icon); with
+     none, or when it fails to load, the brand's first letter stands in. */
+  function brandLine(slot, t) {
+    var row = el('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:10px;margin-bottom:10px;';
+    var name = String(slot.advertiser || '').trim();
+    var badge = el('div');
+    badge.style.cssText = 'width:32px;height:32px;border-radius:50%;flex:0 0 auto;overflow:hidden;' +
+      'display:flex;align-items:center;justify-content:center;background:#fff;' +
+      'border:1px solid ' + t.border + ';box-sizing:border-box;';
+    var letter = function () {
+      badge.textContent = (name.charAt(0) || '\u00b7').toUpperCase();
+      badge.style.background = t.text;
+      badge.style.color = t.onCta;
+      badge.style.border = '0';
+      badge.style.fontWeight = '600';
+      badge.style.fontSize = '14px';
+    };
+    var iconSrc = safeUrl(slot.icon);
+    if (iconSrc) {
+      var icon = el('img');
+      icon.src = iconSrc; icon.alt = '';
+      icon.style.cssText = 'width:22px;height:22px;object-fit:contain;display:block;';
+      icon.onerror = function () { if (icon.parentNode) { badge.removeChild(icon); } letter(); };
+      badge.appendChild(icon);
+    } else {
+      letter();
+    }
+    row.appendChild(badge);
+
+    var who = el('div');
+    who.style.cssText = 'min-width:0;line-height:1.25;';
+    if (name) {
+      who.appendChild(text('div', name, 'font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'));
+    }
+    who.appendChild(text('div', slot.disclosure || 'Sponsored', 'font-size:12px;color:' + t.muted + ';'));
+    row.appendChild(who);
+    return row;
+  }
+
   function card(slot, t) {
     var box = el('div');
     box.style.cssText = 'display:flex;gap:12px;align-items:center;';
@@ -586,7 +624,7 @@ Zeekend.init = function init(config) {
       /* Contained on white rather than cropped: product shots are taken on
          white, and cropping cut off the product itself. */
       img.style.cssText = 'width:76px;height:76px;object-fit:contain;background:#fff;' +
-        'border-radius:10px;flex:0 0 auto;';
+        'border-radius:10px;flex:0 0 auto;box-sizing:border-box;border:1px solid ' + t.border + ';';
       img.onerror = function () { img.style.display = 'none'; };
       box.appendChild(img);
     }
@@ -647,11 +685,11 @@ Zeekend.init = function init(config) {
     if (href) { a.href = href; }
     a.target = '_blank';
     a.rel = 'sponsored noopener noreferrer';   // never let an ad pass link equity
-    /* A plain link with an arrow, not an outlined button: calmer, and it
-       still reads as the thing to tap. */
-    a.textContent = (slot.cta || 'View') + ' \u2192';
-    a.style.cssText = 'display:inline-block;font-size:.95em;font-weight:600;text-decoration:none;' +
-      'color:' + (t.cta || t.accent) + ';';
+    /* A filled pill: the one thing on the card that reads as tap me. */
+    a.textContent = slot.cta || 'View';
+    a.style.cssText = 'display:inline-block;font-size:.9em;font-weight:600;line-height:1;text-decoration:none;' +
+      'white-space:nowrap;padding:9px 16px;border-radius:999px;' +
+      'background:' + (t.cta || t.text) + ';color:' + (t.onCta || '#ffffff') + ';';
     a.onclick = function () { click(slot); };
     return a;
   }
@@ -945,10 +983,10 @@ function readableColors(mount) {
      close to unreadable on near-black, which matters more for inline than
      it ever did for a card: there the accent is a small button, here it is
      the entire advertiser claim. */
-  var LIGHT = { text: '#111827', muted: '#6b7280', border: 'rgba(120,120,120,.28)', accent: '#c2410c',
-    surface: 'rgba(120,120,120,.07)' };
-  var DARK = { text: '#f3f4f6', muted: '#9ca3af', border: 'rgba(180,180,180,.30)', accent: '#fb923c',
-    surface: 'rgba(255,255,255,.06)' };
+  var LIGHT = { text: '#111827', muted: '#6b7280', border: 'rgba(17,24,39,.12)', accent: '#c2410c',
+    surface: '#ffffff', onCta: '#ffffff' };
+  var DARK = { text: '#f3f4f6', muted: '#9ca3af', border: 'rgba(255,255,255,.14)', accent: '#fb923c',
+    surface: '#151518', onCta: '#111827' };
   try {
     var node = mount || document.body;
     while (node && node.nodeType === 1) {

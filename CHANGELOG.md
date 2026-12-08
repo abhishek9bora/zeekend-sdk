@@ -4,6 +4,23 @@ Every released version, newest first. Releases are also on GitHub with the
 same notes, and each npm publish carries a provenance attestation tying the
 tarball to the commit it was built from.
 
+## 0.8.6 (2026-12-09)
+
+**Changed: a new default card**, built on what publishers told us reads
+cleanest and gets the most clicks:
+
+- **The brand at the top left:** its icon, its name, and "Sponsored" under the
+  name. The icon comes from the exchange (`slot.icon`); without one, the
+  brand's first letter stands in.
+- **A filled button** for the call to action ("View", "Get the app") instead
+  of a text link. It is near-black on a light page and near-white on a dark
+  one. Pass `theme: { accent }` to fill it with your brand colour, and
+  `theme: { ctaText }` for the text on it.
+- **A solid light or dark background with a hairline border**, instead of a
+  gray tint.
+
+Inline placements are unchanged. 0.8.5 was a docs-only change and is included.
+
 ## 0.8.5 (2026-12-07)
 
 **Docs: mobile apps that use a web view.** The README now covers running the
