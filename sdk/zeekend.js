@@ -581,8 +581,7 @@ Zeekend.init = function init(config) {
     var name = String(slot.advertiser || '').trim();
     var badge = el('div');
     badge.style.cssText = 'width:32px;height:32px;border-radius:50%;flex:0 0 auto;overflow:hidden;' +
-      'display:flex;align-items:center;justify-content:center;background:#fff;' +
-      'border:1px solid ' + t.border + ';box-sizing:border-box;';
+      'display:flex;align-items:center;justify-content:center;background:' + t.surface + ';';
     var letter = function () {
       badge.textContent = (name.charAt(0) || '\u00b7').toUpperCase();
       badge.style.background = t.text;
@@ -595,7 +594,8 @@ Zeekend.init = function init(config) {
     if (iconSrc) {
       var icon = el('img');
       icon.src = iconSrc; icon.alt = '';
-      icon.style.cssText = 'width:22px;height:22px;object-fit:contain;display:block;';
+      /* The logo fills the circle edge to edge, with no white ring around it. */
+      icon.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;border-radius:50%;';
       icon.onerror = function () { if (icon.parentNode) { badge.removeChild(icon); } letter(); };
       badge.appendChild(icon);
     } else {
